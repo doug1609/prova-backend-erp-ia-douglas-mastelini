@@ -1,15 +1,16 @@
-
 from fastapi import FastAPI
-from app.schemas.produto import CadastroProduto
+from app.routers.produto import router as produtos_router
+
 
 # Configuracao inicial da API
-
 
 app = FastAPI(
     title="ERP - Produtos e Estoque",
     description="Desafio ipm",
     version="1.0.0"
 )
+
+app.include_router(produtos_router)
 
 
 @app.get("/")
@@ -20,10 +21,3 @@ def inicio():
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
-
-@app.post("/produtos/validar", tags=["Produtos"])
-def validar_produto(produto: CadastroProduto):
-    return {
-        "mensagem": "Produto validado com sucesso",
-        "produto": produto
-    }

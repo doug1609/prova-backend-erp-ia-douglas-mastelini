@@ -1,8 +1,11 @@
 
 from decimal import Decimal
 from pydantic import BaseModel, Field, field_validator
+from datetime import datetime
+from pydantic import ConfigDict
 
 
+############################################################################
 
 class CadastroProduto(BaseModel):
 
@@ -20,3 +23,15 @@ class CadastroProduto(BaseModel):
                 return nome
 
         raise ValueError("Nome do produto invalido")
+
+
+#############################################################################
+
+
+class RetornoProduto(CadastroProduto):
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    data_criacao: datetime
+    data_atualizacao: datetime
