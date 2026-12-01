@@ -1,0 +1,23 @@
+# Ambiente virtual
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Variaveis sensiveis
+.env
+.env.*
+!.env.example
+
+# Testes
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editor
+.vscode/
+
+# Logs
+*.log
