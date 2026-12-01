@@ -1,5 +1,6 @@
 
 from fastapi import FastAPI
+from app.schemas.produto import CadastroProduto
 
 # Configuracao inicial da API
 
@@ -19,3 +20,10 @@ def inicio():
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+@app.post("/produtos/validar", tags=["Produtos"])
+def validar_produto(produto: CadastroProduto):
+    return {
+        "mensagem": "Produto validado com sucesso",
+        "produto": produto
+    }
