@@ -1,11 +1,12 @@
+from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, Query
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.security import verificar_token
 from app.schemas.produto import CadastroProduto, RetornoProduto
 from app.services import produto as servico
-from app.core.security import verificar_token
 
 
 router = APIRouter(
@@ -21,8 +22,31 @@ def cadastrar(dados: CadastroProduto, db: Session = Depends(get_db)):
 
 
 @router.get("", response_model=list[RetornoProduto])
-def listar(db: Session = Depends(get_db)):
-    return servico.listar_produtos(db)
+def listar(
+    pagina: int = Query(default=1, ge=1),
+    limite: int = Query(default=10, ge=1, le=100),
+    nome: str | None = None,
+    preco_min: Decimal | None = Query(default=None, ge=0),
+    preco_max: Decimal | None = Query(default=None, ge=0),
+    estoque_baixo: bool = False,
+    db: Session = Depends(get_db)
+):
+    if preco_min is not None and preco_max is not None:
+        if preco_min > preco_max:
+            raise HTTPException(
+                status_code=422,
+                detail="Preco minimo maior que o preco maximo"
+            )
+
+    return servico.listar_produtos(
+        db,
+        pagina,
+        limite,
+        nome,
+        preco_min,
+        preco_max,
+        estoque_baixo
+    )
 
 
 @router.get("/{produto_id}", response_model=RetornoProduto)

@@ -25,9 +25,6 @@ class CadastroProduto(BaseModel):
         raise ValueError("Nome do produto invalido")
 
 
-#############################################################################
-
-
 class RetornoProduto(CadastroProduto):
 
     model_config = ConfigDict(from_attributes=True)

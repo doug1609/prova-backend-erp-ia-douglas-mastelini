@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from sqlalchemy.orm import Session
 
 from app.models.produto import Produto
@@ -16,8 +18,24 @@ def cadastrar_produto(db: Session, dados: CadastroProduto):
     return repositorio.salvar(db, produto)
 
 
-def listar_produtos(db: Session):
-    return repositorio.listar(db)
+def listar_produtos(
+    db: Session,
+    pagina: int,
+    limite: int,
+    nome: str | None,
+    preco_min: Decimal | None,
+    preco_max: Decimal | None,
+    estoque_baixo: bool
+):
+    return repositorio.listar(
+        db,
+        pagina,
+        limite,
+        nome,
+        preco_min,
+        preco_max,
+        estoque_baixo
+    )
 
 
 def buscar_produto(db: Session, produto_id: int):
