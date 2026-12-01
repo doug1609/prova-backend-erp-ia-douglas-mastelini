@@ -5,11 +5,13 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.schemas.produto import CadastroProduto, RetornoProduto
 from app.services import produto as servico
+from app.core.security import verificar_token
 
 
 router = APIRouter(
     prefix="/produtos",
-    tags=["Produtos"]
+    tags=["Produtos"],
+    dependencies=[Depends(verificar_token)]
 )
 
 
