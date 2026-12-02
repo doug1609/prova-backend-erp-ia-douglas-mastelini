@@ -60,3 +60,14 @@ def salvar(db: Session, produto: Produto):
 def excluir(db: Session, produto: Produto):
     db.delete(produto)
     db.commit()
+
+
+def consultar_estoque_abaixo(db: Session, quantidade: int):
+
+    consulta = select(Produto).where(
+        Produto.quantidade_em_estoque < quantidade
+    )
+
+    consulta = consulta.order_by(Produto.id)
+
+    return db.scalars(consulta).all()
