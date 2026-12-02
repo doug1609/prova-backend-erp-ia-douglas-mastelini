@@ -1,6 +1,9 @@
 from fastapi import FastAPI
+
 from app.routers.produto import router as produtos_router
 from app.routers.auth import router as auth_router
+from app.routers.integracao import router as integracao_router
+
 
 # Configuracao inicial da API
 
@@ -12,6 +15,8 @@ app = FastAPI(
 
 app.include_router(produtos_router)
 app.include_router(auth_router)
+app.include_router(integracao_router)
+
 
 @app.get("/")
 def inicio():
