@@ -1,10 +1,24 @@
-from decimal import Decimal
+import logging
 
+from decimal import Decimal
+from redis.exceptions import RedisError
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.core.redis import redis_client
 from app.models.produto import Produto
-from app.schemas.produto import CadastroProduto
+from app.schemas.produto import CadastroProduto, RetornoProduto
 from app.repositories import produto as repositorio
+
+
+logger = logging.getLogger(__name__)
+
+
+def invalidar_cache(produto_id: int):
+    try:
+        redis_client.delete(f"produto:{produto_id}")
+    except RedisError:
+        logger.warning("Nao foi possivel invalidar o cache")
 
 
 def cadastrar_produto(db: Session, dados: CadastroProduto):
@@ -39,7 +53,35 @@ def listar_produtos(
 
 
 def buscar_produto(db: Session, produto_id: int):
-    return repositorio.buscar(db, produto_id)
+
+    chave = f"produto:{produto_id}"
+
+    try:
+        cache = redis_client.get(chave)
+
+        if cache is not None:
+            return RetornoProduto.model_validate_json(cache)
+
+    except (RedisError, ValidationError):
+        logger.warning("Falha na leitura do cache")
+
+    produto = repositorio.buscar(db, produto_id)
+
+    if produto is None:
+        return None
+
+    dados = RetornoProduto.model_validate(produto)
+
+    try:
+        redis_client.set(
+            chave,
+            dados.model_dump_json(),
+            ex=60
+        )
+    except RedisError:
+        logger.warning("Falha ao armazenar produto no cache")
+
+    return dados
 
 
 def atualizar_produto(
@@ -54,7 +96,11 @@ def atualizar_produto(
     produto.preco = dados.preco
     produto.quantidade_em_estoque = dados.quantidade_em_estoque
 
-    return repositorio.salvar(db, produto)
+    produto = repositorio.salvar(db, produto)
+
+    invalidar_cache(produto_id)
+
+    return produto
 
 
 def excluir_produto(db: Session, produto_id: int):
@@ -64,5 +110,7 @@ def excluir_produto(db: Session, produto_id: int):
         return False
 
     repositorio.excluir(db, produto)
+
+    invalidar_cache(produto_id)
 
     return True
