@@ -6,6 +6,8 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.core.redis import redis_client
+from app.core.fila import fila_estoque
+from app.workers.estoque import alerta_estoque_baixo
 from app.models.produto import Produto
 from app.schemas.produto import CadastroProduto, RetornoProduto
 from app.repositories import produto as repositorio
@@ -21,6 +23,24 @@ def invalidar_cache(produto_id: int):
         logger.warning("Nao foi possivel invalidar o cache")
 
 
+def verificar_estoque(produto: Produto):
+
+    if produto.quantidade_em_estoque < 10:
+
+        try:
+            fila_estoque.enqueue(
+                alerta_estoque_baixo,
+                produto.id,
+                produto.nome,
+                produto.quantidade_em_estoque
+            )
+
+        except RedisError:
+            logger.warning(
+                "Nao foi possivel enviar alerta para a fila"
+            )
+
+
 def cadastrar_produto(db: Session, dados: CadastroProduto):
 
     produto = Produto(
@@ -29,7 +49,11 @@ def cadastrar_produto(db: Session, dados: CadastroProduto):
         quantidade_em_estoque=dados.quantidade_em_estoque
     )
 
-    return repositorio.salvar(db, produto)
+    produto = repositorio.salvar(db, produto)
+
+    verificar_estoque(produto)
+
+    return produto
 
 
 def listar_produtos(
@@ -99,6 +123,8 @@ def atualizar_produto(
     produto = repositorio.salvar(db, produto)
 
     invalidar_cache(produto_id)
+
+    verificar_estoque(produto)
 
     return produto
 
