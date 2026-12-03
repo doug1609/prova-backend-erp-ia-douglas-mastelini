@@ -6,7 +6,7 @@ API para cadastro e controle de produtos e estoque. O projeto possui autenticaç
 
 ## Tecnologias
 
-Python 3.10, FastAPI, Pydantic, SQLAlchemy, Psycopg, PostgreSQL, Redis, RQ, PyJWT, asyncio, Docker e Docker Compose.
+Python 3.10, FastAPI, Pydantic, SQLAlchemy, Psycopg, PostgreSQL, Redis, RQ, PyJWT, asyncio, unittest, Docker e Docker Compose.
 
 ## Como executar o projeto
 
@@ -280,9 +280,40 @@ O repositório atualmente é privado, mas posso apresentar o projeto e seu funci
 
 ## Testes e pontos de melhoria
 
-Durante o desenvolvimento, fiz testes manuais pelo Swagger e terminal, incluindo CRUD, autenticação, validações, consultas assíncronas com timeout e consultas do agente. Também conferi os quatro containers e testei o envio de um alerta de estoque baixo para o worker dentro do Docker, que retornou Job OK nos logs.
+Utilizei duas formas de validação do projeto: testes manuais e testes automatizados.
 
-Não implementei uma suíte completa de testes automatizados. Também não validei ainda a execução em um ambiente totalmente novo com banco vazio. Esses seriam pontos de melhoria, junto com migrações, permissões de usuários, monitoramento e entrega confiável dos eventos. O escopo desta entrega é o back-end executado no Docker, sem front-end e sem deploy na AWS.
+### Testes manuais
+
+Durante o desenvolvimento, fiz testes pelo Swagger e terminal, incluindo CRUD, autenticação, validações, consultas assíncronas com timeout e consultas do agente. Também conferi os quatro containers e testei o envio de um alerta de estoque baixo para o worker dentro do Docker, que retornou Job OK nos logs.
+
+### Testes automatizados
+
+Adicionei uma suíte inicial de 12 testes no arquivo `tests/test_erp.py`, utilizando `unittest`, que faz parte da biblioteca padrão do Python. A ideia é verificar comportamentos da aplicação sem precisar repetir manualmente os mesmos testes pelo Swagger a cada alteração.
+
+Os testes cobrem:
+
+- Validação de produtos: cadastro válido, nome numérico ou nulo, preço negativo e estoque negativo ou fracionado.
+- Agente determinístico: interpretação de perguntas válidas, rejeição de perguntas não reconhecidas e verificação do parâmetro encaminhado ao repository.
+- Integrações assíncronas: sucesso das três consultas, timeout individual do financeiro sem perder os outros resultados e recuperação após uma falha de conexão.
+
+Utilizei `Mock` e `patch` para simular a consulta do agente ao banco, e `AsyncMock` para simular uma falha de conexão seguida de sucesso. Para as funções assíncronas, utilizei `IsolatedAsyncioTestCase`. Esses testes não alteram os produtos reais do PostgreSQL.
+
+Para executar os testes localmente, na raiz do projeto, com o `.env` configurado e as dependências instaladas:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
+
+Em um ambiente que já possui a `.venv` e as dependências instaladas, basta ativar o ambiente e executar o último comando. Não é necessário instalar uma biblioteca adicional de testes.
+
+### Pontos de melhoria
+
+A suíte inicial não cobre automaticamente todos os endpoints, a autenticação JWT, o cache Redis e o CRUD com o PostgreSQL real. Ampliaria a cobertura com testes unitários e de integração desses componentes. Também não validei ainda a execução em um ambiente totalmente novo com banco vazio.
+
+Outras melhorias seriam migrações, permissões de usuários, monitoramento e entrega confiável dos eventos. O escopo desta entrega é o back-end executado no Docker, sem front-end e sem deploy na AWS.
 
 ## Uso de IA
 
@@ -292,7 +323,7 @@ Já possuía conhecimentos em Python, FastAPI, bancos de dados, APIs REST, Git, 
 
 Algumas tecnologias e conceitos exigidos no desafio, principalmente Redis, estratégias de cache e processamento de filas com RQ, eram novos para mim na prática. Nesses casos, solicitei explicações, exemplos de código e orientações sobre como implementar essas funcionalidades. A partir disso, acompanhei a implementação, executei os testes e analisei os resultados.
 
-A IA também auxiliou na geração e revisão de trechos de código, na organização da arquitetura, na resolução de problemas e na elaboração da documentação técnica, incluindo as respostas teóricas.
+A IA também auxiliou na geração e revisão de trechos de código, na organização da arquitetura, na resolução de problemas e na elaboração da documentação técnica, incluindo as respostas teóricas. Também utilizei a IA para auxiliar na elaboração dos testes automatizados com unittest, incluindo exemplos de mocks e testes de funções assíncronas.
 
 Todo o desenvolvimento foi conduzido de forma manual e incremental pelo VS Code, utilizando meu próprio servidor Ubuntu. Realizei pessoalmente a configuração do ambiente, a integração dos arquivos, os testes pelo Swagger, a análise dos logs, a execução dos containers e o versionamento das funcionalidades.
 
